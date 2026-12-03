@@ -1,0 +1,13 @@
+<resources>
+    <color name="pine">#173E39</color>
+    <style name="AppThemeBase" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">#FBFAF6</item>
+        <item name="android:colorAccent">@color/pine</item>
+        <item name="android:statusBarColor">#FBFAF6</item>
+        <item name="android:navigationBarColor">@color/pine</item>
+        <item name="android:windowLightStatusBar">true</item>
+
+    </style>
+    <style name="AppTheme" parent="AppThemeBase"/>
+</resources>

@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+def reportUrl = providers.gradleProperty('PHONETUTOR_REPORT_URL').getOrElse('').trim()
+if (!reportUrl.isEmpty()) {
+    def destination = new URI(reportUrl)
+    if (destination.scheme != 'https' || !destination.host || destination.userInfo || destination.fragment) {
+        throw new GradleException('PHONETUTOR_REPORT_URL must be an HTTPS endpoint without user information or a fragment.')
+    }
+}
+
+android {
+    buildFeatures { buildConfig = true }
+    namespace = 'com.phonetutor.planner'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
+    defaultConfig {
+        applicationId = 'com.phonetutor.planner'
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = '1.0.0'
+        buildConfigField 'String', 'REPORT_URL', groovy.json.JsonOutput.toJson(reportUrl)
+    }
+    sourceSets.main.assets.srcDirs = ['../../web']
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-auth:21.6.0'
+}
