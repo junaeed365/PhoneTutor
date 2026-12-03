@@ -22,7 +22,7 @@ Download the repository, open a terminal in its top folder and run:
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Open **http://127.0.0.1:8080/**. Switch between **No lab**, **30-minute lab** and **Full-hour lab** to see the real scheduler move Wednesday’s revision. Choose **Open study desk** to try your own syllabus in the browser.
+Open **http://127.0.0.1:8080/** and choose **Try the interactive planner**. Switch between **No lab**, **30-minute lab** and **Full-hour lab** to see the real scheduler move Wednesday’s revision. Choose **Open study desk** to try your own syllabus in the browser.
 
 </details>
 
