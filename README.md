@@ -11,7 +11,7 @@ I designed PhoneTutor around a question I wanted my syllabus to answer: *What sh
 - **Plan a semester.** Paste your topics, review the estimates, and get weekly targets with daily sessions. You can also create and move tasks by hand.
 - **Recover a missed evening.** Unfinished work moves into the next available study window. The original deadline stays visible.
 - **Keep materials close.** Link a book, lecture or set of notes to the task where you need it.
-- **Ask for help.** Use offline recall practice, or connect your own Anthropic API key for tutoring and syllabus import. Optional Google Classroom sync brings in assignments and notices.
+- **Ask for help.** Use offline recall practice, or connect your own Anthropic API key for tutoring and syllabus import. Optional Google Classroom sync brings in assignments and notices. Follow [Classroom setup](CLASSROOM-SETUP.md) to register the Android package and signing certificate.
 
 <details>
 <summary><strong>Try the interactive planner on your computer</strong></summary>
@@ -37,4 +37,4 @@ The planner, interface and course data model live in [web/](web/). The mobile ho
 
 ## Personal use
 
-PhoneTutor is free to build and use for your own private study. Editing, redistribution and commercial use require written permission from Junaeed Ahmed(Me). Your study notes and schedules are yours. [Full license](LICENSE) · [Third-party notices](THIRD-PARTY.md)
+PhoneTutor is free to build and use for your own private study. Editing, redistribution and commercial use require written permission from Junaeed Ahmed. Your study notes and schedules are yours. [Full license](LICENSE) · [Third-party notices](THIRD-PARTY.md)

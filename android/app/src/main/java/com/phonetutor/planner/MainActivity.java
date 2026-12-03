@@ -25,6 +25,8 @@ import com.google.android.gms.auth.api.identity.AuthorizationResult;
 import com.google.android.gms.auth.api.identity.Identity;
 import com.google.android.gms.auth.api.identity.RevokeAccessRequest;
 import com.google.android.gms.common.api.Scope;
+import com.google.android.gms.common.api.ApiException;
+import com.google.android.gms.common.api.CommonStatusCodes;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -34,7 +36,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
-    private static final int PICK = 201, AUTHORIZE = 202, NOTIFICATIONS = 203;
+    private static final int PICK = 201, AUTHORIZE = 202, NOTIFICATIONS = 203, ACCOUNT = 204;
     private static final List<Scope> SCOPES = Arrays.asList(
         new Scope("https://www.googleapis.com/auth/classroom.courses.readonly"),
         new Scope("https://www.googleapis.com/auth/classroom.coursework.me.readonly"),
@@ -205,25 +207,65 @@ public final class MainActivity extends Activity {
     private void connect(String id) {
         if (connectId != null) { reply(id, false, "Google sign-in is already open."); return; }
         connectId = id;
+        try {
+            String previous = vault.get("googleAccount");
+            if (!previous.isEmpty()) {
+                authorizeAccount(id, new Account(previous, "com.google"));
+                return;
+            }
+            chooseAccount();
+        } catch (Exception error) {
+            connectId = null;
+            fail(id, error);
+        }
+    }
+
+    private void chooseAccount() {
+        Intent picker = android.accounts.AccountManager.newChooseAccountIntent(
+            null, null, new String[]{"com.google"}, null, null, null, null);
+        startActivityForResult(picker, ACCOUNT);
+    }
+
+    private void authorizeAccount(String id, Account account) {
         int generation = dataGeneration;
-        AuthorizationRequest request = AuthorizationRequest.builder().setRequestedScopes(SCOPES).build();
+        AuthorizationRequest request = AuthorizationRequest.builder().setAccount(account).setRequestedScopes(SCOPES).build();
         Identity.getAuthorizationClient(this).authorize(request)
-            .addOnSuccessListener(this, result -> {
-                if (generation != dataGeneration || !id.equals(connectId)) return;
+            .addOnSuccessListener(result -> {
+                if (isDestroyed() || generation != dataGeneration || !id.equals(connectId)) return;
                 try {
                     if (result.hasResolution() && result.getPendingIntent() != null)
                         startIntentSenderForResult(result.getPendingIntent().getIntentSender(), AUTHORIZE, null, 0, 0, 0);
                     else authorized(id, result);
                 } catch (Exception e) { connectId = null; fail(id, e); }
             })
-            .addOnFailureListener(this, e -> {
-                if (generation != dataGeneration) return;
+            .addOnFailureListener(e -> {
+                if (isDestroyed() || generation != dataGeneration || !id.equals(connectId)) return;
                 connectId = null;
-                reply(id, false, "Google sign-in is unavailable. Check Play services, your network and the app’s Google Cloud OAuth registration.");
+                reply(id, false, authorizationError(e));
             });
     }
 
     @SuppressWarnings("deprecation")
+    private String authorizationError(Exception error) {
+        if (error instanceof ApiException apiError) {
+            return switch (apiError.getStatusCode()) {
+                case CommonStatusCodes.DEVELOPER_ERROR ->
+                    "Google rejected this app’s OAuth setup. Register package com.phonetutor.planner and this build’s signing SHA-1 in Google Cloud, enable the Classroom API, then reinstall the registered build.";
+                case CommonStatusCodes.API_NOT_CONNECTED ->
+                    "Google Play services could not connect. Update Google Play services or try on an Android device with Google Play Store installed.";
+                case CommonStatusCodes.NETWORK_ERROR ->
+                    "Google sign-in could not reach Google. Check your internet connection and try again.";
+                case CommonStatusCodes.SIGN_IN_REQUIRED ->
+                    "Choose a Google account on this device, then try connecting Classroom again.";
+                case CommonStatusCodes.CANCELED ->
+                    "Google sign-in was canceled. Choose an account and allow the requested Classroom read access.";
+                default -> "Google sign-in failed (code " + apiError.getStatusCode() +
+                    "). Check the app’s Google Cloud OAuth setup and try again.";
+            };
+        }
+        return "Google sign-in could not complete. Check Google Play services and the app’s OAuth setup, then try again.";
+    }
+
     private void authorized(String id, AuthorizationResult result) {
         connectId = null;
         String token = result.getAccessToken();
@@ -272,6 +314,18 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int code, int status, Intent data) {
         super.onActivityResult(code, status, data);
+        if (code == ACCOUNT && connectId != null) {
+            String id = connectId;
+            String name = data == null ? null : data.getStringExtra(android.accounts.AccountManager.KEY_ACCOUNT_NAME);
+            if (status == RESULT_OK && name != null && !name.isEmpty()) {
+                try { authorizeAccount(id, new Account(name, "com.google")); }
+                catch (Exception error) { connectId = null; fail(id, error); }
+            } else {
+                connectId = null;
+                reply(id, false, "No Google account was selected. Add or choose a Google account on this device and retry.");
+            }
+            return;
+        }
         if (code == PICK && pickId != null) {
             String id = pickId;
             pickId = null;
@@ -281,9 +335,17 @@ public final class MainActivity extends Activity {
         } else if (code == AUTHORIZE && connectId != null) {
             String id = connectId;
             connectId = null;
-            if (status != RESULT_OK || data == null) { reply(id, false, "Google sign-in was canceled."); return; }
-            try { authorized(id, Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data)); }
-            catch (Exception e) { fail(id, e); }
+            if (data == null) { reply(id, false, "Google did not return an authorization response."); return; }
+            try {
+                authorized(id, Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data));
+            } catch (Exception e) {
+                if (status == RESULT_CANCELED && e instanceof ApiException apiError &&
+                    apiError.getStatusCode() == CommonStatusCodes.CANCELED) {
+                    reply(id, false, "Google sign-in was canceled. Choose an account and allow PhoneTutor to read your Classroom courses, coursework and announcements.");
+                } else {
+                    reply(id, false, authorizationError(e));
+                }
+            }
         }
     }
 
