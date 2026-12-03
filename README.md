@@ -37,4 +37,4 @@ The planner, interface and course data model live in [web/](web/). The mobile ho
 
 ## Personal use
 
-PhoneTutor is free to build and use for your own private study. Editing, redistribution and commercial use require written permission from Junaeed Ahmed. Your study notes and schedules are yours. [Full license](LICENSE) · [Third-party notices](THIRD-PARTY.md)
+PhoneTutor is free to build and use for your own private study. Editing, redistribution and commercial use require written permission from Junaeed Ahmed(Me). Your study notes and schedules are yours. [Full license](LICENSE) · [Third-party notices](THIRD-PARTY.md)
